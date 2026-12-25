@@ -1,13 +1,14 @@
 {
   "name": "mailcraft",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minServerVersion": "0.2.0",
   "description": "Connect local AI Agents to MailCraft: browser OAuth login, auto-refreshing MCP bridge, CLI fallback, email workflows, SQL analytics, attachment download, and self-updating skill bundle.",
   "githubRepo": "Symplify62/mailcraft-skills",
   "defaultServerUrl": "https://mailcraft.jjaitech.com",
   "changelog": [
+    "v1.0.2: Enforce multi-account sender confirmation (ACCOUNT_SELECTION_REQUIRED) for new drafts/sends when >1 mailbox is authorized, return explicit fromEmail on draft/send responses, and document --account flag in CLI & skill rules.",
     "v1.0.1: Fix Windows OAuth browser launch (& query params), cross-process 401 refresh dedup, Codex TOML subtable cleanup, CommonJS curl|node bootstrap installer, staged backup/rollback in updater, MCP batch error replies, strict CLI missing-value checks, and updated SQL/resource docs.",
     "v1.0.0: Initial multi-file MailCraft Skill package with OAuth 2.1 browser login, auto-refreshing stdio MCP bridge, CLI fallback, doctor, self-updater, and workflow references."
   ],
-  "updatedAt": "2026-12-25T17:50:00+08:00"
+  "updatedAt": "2026-12-25T21:20:00+08:00"
 }

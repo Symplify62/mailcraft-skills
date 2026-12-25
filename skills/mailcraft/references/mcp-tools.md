@@ -22,8 +22,8 @@ MailCraft exposes **14 scoped MCP tools** and **2 MCP resources** via `POST /api
 
 | Tool | Required Scope | Key Arguments | Purpose |
 | --- | --- | --- | --- |
-| `mail_draft_upsert` | `mail:draft` | `{ to, subject, bodyText, bodyHtml?, accountId?, threadId?, replyToMessageId?, cc?, draftKey? }` | Save or update an agent-attributed draft. Safe default; never sends externally. Syncs live into the user's open MailCraft editor. |
-| `mail_send` | `mail:send` | `{ to, subject, bodyText, bodyHtml?, accountId?, threadId?, replyToMessageId?, cc?, bcc? }` | Queue an outbound email or reply. Protected by the token's policy (default: 5-min undo window; or human approval queue). |
+| `mail_draft_upsert` | `mail:draft` | `{ to, subject, bodyText, bodyHtml?, accountId?, threadId?, replyToMessageId?, cc?, draftKey? }` | Save or update an agent-attributed draft (returns `fromEmail`). Safe default; never sends externally. Syncs live into the user's open MailCraft editor. For **new** drafts (no `threadId`) when >1 mailbox is authorized, `accountId` is required (otherwise returns `400 ACCOUNT_SELECTION_REQUIRED` + `availableAccounts`). |
+| `mail_send` | `mail:send` | `{ to, subject, bodyText, bodyHtml?, accountId?, threadId?, replyToMessageId?, cc?, bcc? }` | Queue an outbound email or reply (returns `fromEmail` + status). Protected by the token's policy (default: 5-min undo window; or human approval queue). Replies inherit the thread's mailbox; for **new** emails when >1 mailbox is authorized, confirm with the user and pass `accountId` (otherwise returns `400 ACCOUNT_SELECTION_REQUIRED` + `availableAccounts`). |
 | `mail_organize` | `mail:organize` | `{ threadId, action, virtualFolderId? }` | `action`: `mark_read`, `mark_unread`, `star`, `unstar`, `archive`, `restore_inbox`, `add_virtual_folder`, `remove_virtual_folder`. Permanent deletion is forbidden. |
 
 ## MCP Resources

@@ -14,9 +14,15 @@
 2. If any relevant older message shows truncated or stub body state, call `mail_fetch_remote_body({ messageId })`.
 3. If the thread references an attached quote, invoice, or document, call `mail_read_attachment({ messageId, attachmentId })` before drafting.
 4. Optionally inspect `mailcraft://profile/rules` for the user's preferred tone/sign-off.
-5. Call `mail_draft_upsert` with `threadId`, `replyToMessageId`, matching language/tone, and accurate `to`/`cc`.
+5. Call `mail_draft_upsert` with `threadId`, `replyToMessageId`, matching language/tone, and accurate `to`/`cc` (the sender mailbox is inherited automatically from the thread).
    - The draft appears immediately in the user's MailCraft reply box without refreshing the page.
-6. Only call `mail_send` when the user explicitly requests sending.
+6. Only call `mail_send` when the user explicitly requests sending, and report the returned `fromEmail` and status.
+
+## 2b. Composing or Sending a New Email (Multi-Account Safe)
+1. Call `mail_list_accounts` if you do not already know which mailboxes are connected.
+2. If more than 1 mailbox is authorized and the user has not explicitly specified which one to use, **ask the user which mailbox to send from** (listing account names and email addresses; optionally suggest one if past correspondence with that recipient clearly used a specific account).
+3. After confirmation, call `mail_draft_upsert` (default) or `mail_send` (when explicitly asked to send) with the confirmed `accountId`.
+4. Always include the actual `fromEmail` in your reply to the user.
 
 ## 3. Working with Original Binary Attachments
 When the user needs the actual PDF/Excel/image file on disk (e.g., to run local scripts, convert formats, or upload into another app):

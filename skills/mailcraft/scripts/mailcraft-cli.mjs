@@ -85,8 +85,8 @@ function printHelp() {
   fetch-body <messageId>
   attachment-text <messageId> <attachmentId>
   attachment-download <messageId> <attachmentId> [--out ./filename]
-  draft --to "a@b.com" --subject "..." --body "..." [--cc "..."] [--thread ID] [--reply-to ID]
-  send  --to "a@b.com" --subject "..." --body "..." [--cc "..."] [--bcc "..."] [--thread ID] [--reply-to ID]
+  draft --to "a@b.com" --subject "..." --body "..." [--account ID] [--cc "..."] [--thread ID] [--reply-to ID]
+  send  --to "a@b.com" --subject "..." --body "..." [--account ID] [--cc "..."] [--bcc "..."] [--thread ID] [--reply-to ID]
   organize <threadId> <action> [--folder ID]
   sql "<SELECT ...>"
   spam-audit [--limit 30]
@@ -202,7 +202,7 @@ async function main() {
       const subject = String(flags.subject ?? '')
       const bodyText = String(flags.body ?? '')
       if (!to || !subject || !bodyText) {
-        throw new Error(`用法: ${cmd} --to "a@b.com" --subject "主题" --body "正文" [--thread ID]`)
+        throw new Error(`用法: ${cmd} --to "a@b.com" --subject "主题" --body "正文" [--account ID] [--thread ID]`)
       }
       const toolName = cmd === 'draft' ? 'mail_draft_upsert' : 'mail_send'
       output = await callMcpTool(toolName, {

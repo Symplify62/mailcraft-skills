@@ -37,9 +37,10 @@ node ~/.agents/skills/mailcraft/scripts/update.mjs
 
 ## Current Version
 
-- **Version**: `v1.0.1`
+- **Version**: `v1.0.2`
 - **Skill Directory**: [`skills/mailcraft/`](skills/mailcraft/)
 
 ### Changelog
+- v1.0.2: Enforce multi-account sender confirmation (ACCOUNT_SELECTION_REQUIRED) for new drafts/sends when >1 mailbox is authorized, return explicit fromEmail on draft/send responses, and document --account flag in CLI & skill rules.
 - v1.0.1: Fix Windows OAuth browser launch (& query params), cross-process 401 refresh dedup, Codex TOML subtable cleanup, CommonJS curl|node bootstrap installer, staged backup/rollback in updater, MCP batch error replies, strict CLI missing-value checks, and updated SQL/resource docs.
 - v1.0.0: Initial multi-file MailCraft Skill package with OAuth 2.1 browser login, auto-refreshing stdio MCP bridge, CLI fallback, doctor, self-updater, and workflow references.
