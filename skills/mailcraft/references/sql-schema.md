@@ -1,7 +1,7 @@
 # MailCraft Read-Only SQL Schema & Query Guide (`mail_sql_query`)
 
 ## Rules & Limits
-- Single statement only, strictly starting with `SELECT` or `WITH`.
+- Single statement only, strictly starting with `SELECT` or `WITH` (recursive CTEs `WITH RECURSIVE` are blocked).
 - Maximum **100 rows** returned (`truncated: true` if more exist); text values > 600 chars are truncated.
 - Always add `LIMIT` and sort explicitly.
 - Credential/settings tables (`llm_providers`, `app_settings`, `agent_webhooks`, `agent_webhook_deliveries`) and secret columns (`secret_enc`, `api_key_enc`, `secret`, `password_hash`, `encrypted_dek`, `token_hash`) are blocked.
@@ -15,6 +15,7 @@
 - **`attachments`**: `id`, `message_id`, `filename`, `content_type`, `byte_size`, `is_inline`
 - **`contacts`**: `id`, `email`, `display_name`, `company_domain`, `message_count`, `last_seen_at`
 - **`virtual_folders`** & **`virtual_folder_memberships`**: `id`, `name`, `parent_id`, `thread_id`, `virtual_folder_id`
+- **`calendar_items`**: `id`, `uid`, `kind` (`'event'`|`'todo'`), `title`, `description`, `location`, `start_at`, `end_at`, `due_at`, `all_day`, `status` (`'pending'`|`'completed'`|`'cancelled'`), `priority` (`'low'`|`'normal'`|`'high'`|`'urgent'`), `source`, `thread_id`, `message_id`, `remind_before_minutes`, `remind_at`, `reminder_sent_at`, `completed_at`, `created_at`
 
 ## Ready-to-Use Queries
 
@@ -68,4 +69,14 @@ WHERE direction = 'inbound' AND sent_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now',
 GROUP BY lower(from_email)
 ORDER BY msg_count DESC
 LIMIT 15
+```
+
+### 5. Upcoming Events & Overdue Pending To-Dos (Next 7 Days)
+```sql
+SELECT id, kind, title, priority, start_at, due_at, location, thread_id
+FROM calendar_items
+WHERE status = 'pending'
+  AND COALESCE(start_at, due_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+7 days')
+ORDER BY COALESCE(start_at, due_at) ASC
+LIMIT 30
 ```

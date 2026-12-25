@@ -1,6 +1,6 @@
 # MailCraft MCP Tools & Resources Reference
 
-MailCraft exposes **26 scoped MCP tools** and **2 MCP resources** via `POST /api/mcp` (bridged automatically by `scripts/mcp-bridge.mjs` or callable via `scripts/mailcraft-cli.mjs`), plus `POST /api/v1/attachments` for multipart binary attachment uploads up to 30 MiB.
+MailCraft exposes **29 scoped MCP tools** and **2 MCP resources** via `POST /api/mcp` (bridged automatically by `scripts/mcp-bridge.mjs` or callable via `scripts/mailcraft-cli.mjs`), plus `POST /api/v1/attachments` for multipart binary attachment uploads up to 30 MiB.
 
 ## Read & Discovery Tools (`mail:read`, `mail:search_remote`, `mail:sql_read`, `mail:attachment_download`)
 
@@ -43,6 +43,13 @@ MailCraft exposes **26 scoped MCP tools** and **2 MCP resources** via `POST /api
 | `mail_signatures_manage` | `mail:workspace` | `{ operation: 'create'\|'update'\|'delete'\|'set_defaults'\|'update_profile', ... }` | Create/edit/delete signatures (including preset business card rendering), configure scene defaults, or update card profile. |
 | `mail_memories_manage` | `mail:workspace` | `{ operation: 'update_rule'\|'create_memory'\|'update_memory'\|'delete_memory'\|'resolve_proposal', ... }` | Update `AGENTS.md`, CRUD personal memories, or approve/dismiss pending Auto-Dream proposals. Full-account tokens only. |
 | `mail_automations_manage` | `mail:workspace` | `{ operation: 'create'\|'update'\|'delete'\|'run_now'\|'mark_run_state', ... }` | Create/edit/toggle/delete AI scheduled automations, trigger an immediate run, or mark run reports read/archived. Full-account tokens only. |
+
+## Calendar & To-Do Tools (`mail:read`, `mail:workspace` — Full-Account Tokens Only)
+
+| Tool | Required Scope | Key Arguments | Purpose |
+| --- | --- | --- | --- |
+| `calendar_list` | `mail:read` | `{ kind?, status?, from?, to?, threadId?, limit? }` | Query personal calendar events (`event`) and to-dos (`todo`) by date window, status, or linked email `threadId`. Full-account tokens only. |
+| `calendar_manage` | `mail:workspace` | `{ operation: 'create'\|'update'\|'delete', id?, kind?, title?, description?, location?, startAt?, endAt?, dueAt?, allDay?, status?, priority?, threadId?, remindBeforeMinutes? }` | Create, update, complete, reschedule, or delete calendar events and to-dos with optional email `threadId` linkage and reminders (`null` disables reminders or clears timestamps). Full-account tokens only. |
 
 ## Binary Attachment Upload (REST)
 

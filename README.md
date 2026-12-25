@@ -37,10 +37,11 @@ node ~/.agents/skills/mailcraft/scripts/update.mjs
 
 ## Current Version
 
-- **Version**: `v1.1.0`
+- **Version**: `v1.2.0`
 - **Skill Directory**: [`skills/mailcraft/`](skills/mailcraft/)
 
 ### Changelog
+- v1.2.0: Add MailCraft Calendar & To-Do integration (29 MCP tools total): calendar_list & calendar_manage MCP tools (full-account tokens), CLI `calendar list|create|update|delete` subcommands, `calendar_items` read-only SQL schema & morning-briefing workflow, pending_approval outbox cancellation support, and security/reliability fixes across server & CLI.
 - v1.1.0: Full MailCraft workspace control for AI Agents (26 MCP tools, 8 scopes including mail:workspace): attachment upload (POST /api/v1/attachments + CLI --attach) & zero-copy forwarding (sourceAttachments), signature injection (--signature) & signature CRUD, drafts list/delete, outbox list/cancel (approve/send-now stay human-only), bulk organize & trash/spam, virtual folders & rules management, AGENTS.md/memories/proposals management, AI automations CRUD & run-now, and manual mailbox sync.
 - v1.0.2: Enforce multi-account sender confirmation (ACCOUNT_SELECTION_REQUIRED) for new drafts/sends when >1 mailbox is authorized, return explicit fromEmail on draft/send responses, and document --account flag in CLI & skill rules.
 - v1.0.1: Fix Windows OAuth browser launch (& query params), cross-process 401 refresh dedup, Codex TOML subtable cleanup, CommonJS curl|node bootstrap installer, staged backup/rollback in updater, MCP batch error replies, strict CLI missing-value checks, and updated SQL/resource docs.

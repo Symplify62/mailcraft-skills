@@ -58,3 +58,9 @@ When the user needs the actual PDF/Excel/image file on disk (e.g., to run local 
 ## 5. Finding Old Emails Beyond Local Hot Window
 1. First try `mail_search({ q: "..." })`.
 2. If results look incomplete for dates older than the user's hot-sync window (default 90 days), call `mail_search_remote({ q: "..." })` to search upstream IMAP/Gmail and sync matches locally.
+
+## 7. Calendar Events, To-Dos & Email-Linked Reminders
+1. During morning briefings or daily planning, call `calendar_list({ status: "pending", limit: 30 })` alongside unread email triage so deadlines and meetings appear together.
+2. When the user asks to track a meeting, invoice deadline, or follow-up from an email thread, call `calendar_manage({ operation: "create", kind: "event" | "todo", title, startAt | dueAt, threadId, remindBeforeMinutes: 15 })` with timezone-aware ISO 8601 timestamps (e.g. `+08:00`).
+3. Use `calendar_manage({ operation: "update", id, status: "completed" })` to mark items done, or pass `remindBeforeMinutes: null` to mute reminders.
+4. Both calendar tools require a full-account token (`allowedAccountIds` unrestricted).

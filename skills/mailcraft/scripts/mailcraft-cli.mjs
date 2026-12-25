@@ -8,7 +8,7 @@ import { readCredentials, readManifest } from './lib/config.mjs'
 function parseCli(argv) {
   const positional = []
   const flags = {}
-  const boolFlags = new Set(['unread', 'remote', 'help', 'raw'])
+  const boolFlags = new Set(['unread', 'remote', 'help', 'raw', 'all-day'])
   const multiFlags = new Set(['attach', 'source-attach'])
   const pushFlag = (key, val) => {
     if (multiFlags.has(key)) {
@@ -167,6 +167,10 @@ function printHelp() {
   signatures [--account ID]
   memories [query] [--proposals pending|approved|dismissed|all]
   automations [--runs active|unread|archived] [--limit 20]
+  calendar list [--kind all|event|todo] [--status pending|completed|cancelled|all] [--from ISO] [--to ISO] [--thread ID] [--limit 50]
+  calendar create --title "..." [--kind event|todo] [--start ISO] [--end ISO] [--due ISO] [--all-day] [--priority low|normal|high|urgent] [--location "..."] [--description "..."] [--thread ID] [--remind MINUTES|none]
+  calendar update <id> [--kind event|todo] [--title "..."] [--status pending|completed|cancelled] [--start ISO|none] [--end ISO|none] [--due ISO|none] [--all-day] [--priority ...] [--location "..."] [--description "..."] [--thread ID|none] [--remind MINUTES|none]
+  calendar delete <id>
   whoami
   call <toolName> '<jsonArgs>'
 `)
@@ -431,6 +435,84 @@ async function main() {
         ...(flags.limit ? { runsLimit: Number(flags.limit) } : {})
       })
       break
+
+    case 'calendar': {
+      const sub = positional[1] || 'list'
+      const parseNullableIso = (raw) => {
+        if (raw === undefined) return undefined
+        const s = String(raw).trim()
+        return s === '' || s.toLowerCase() === 'none' || s.toLowerCase() === 'null' ? null : s
+      }
+      const parseNullableRemind = (raw) => {
+        if (raw === undefined) return undefined
+        const s = String(raw).trim().toLowerCase()
+        if (s === '' || s === 'none' || s === 'null') return null
+        const n = Number(s)
+        if (!Number.isFinite(n) || n < 0) throw new Error(`无效的 --remind 分钟数: ${raw}`)
+        return Math.round(n)
+      }
+      if (sub === 'list') {
+        output = await callMcpTool('calendar_list', {
+          ...(flags.kind ? { kind: String(flags.kind) } : {}),
+          ...(flags.status ? { status: String(flags.status) } : {}),
+          ...(flags.from ? { from: String(flags.from) } : {}),
+          ...(flags.to ? { to: String(flags.to) } : {}),
+          ...(flags.thread ? { threadId: Number(flags.thread) } : {}),
+          ...(flags.limit ? { limit: Number(flags.limit) } : {})
+        })
+      } else if (sub === 'create') {
+        const title = String(flags.title ?? '').trim()
+        if (!title) throw new Error('用法: calendar create --title "标题" [--kind event|todo] [--start ISO] [--due ISO] [--remind 15]')
+        const remind = parseNullableRemind(flags.remind)
+        output = await callMcpTool('calendar_manage', {
+          operation: 'create',
+          title,
+          ...(flags.kind ? { kind: String(flags.kind) } : {}),
+          ...(flags.description !== undefined ? { description: String(flags.description) } : {}),
+          ...(flags.location !== undefined ? { location: String(flags.location) } : {}),
+          ...(flags.start !== undefined ? { startAt: parseNullableIso(flags.start) } : {}),
+          ...(flags.end !== undefined ? { endAt: parseNullableIso(flags.end) } : {}),
+          ...(flags.due !== undefined ? { dueAt: parseNullableIso(flags.due) } : {}),
+          ...(flags['all-day'] ? { allDay: true } : {}),
+          ...(flags.status ? { status: String(flags.status) } : {}),
+          ...(flags.priority ? { priority: String(flags.priority) } : {}),
+          ...(flags.thread ? { threadId: Number(flags.thread) } : {}),
+          ...(remind !== undefined ? { remindBeforeMinutes: remind } : {})
+        })
+      } else if (sub === 'update') {
+        const id = Number(positional[2])
+        if (!Number.isInteger(id) || id <= 0) throw new Error('用法: calendar update <id> [--title "..."] [--status completed] ...')
+        const remind = parseNullableRemind(flags.remind)
+        let threadPatch = {}
+        if (flags.thread !== undefined) {
+          const tStr = String(flags.thread).trim().toLowerCase()
+          threadPatch = { threadId: tStr === '' || tStr === 'none' || tStr === 'null' ? null : Number(tStr) }
+        }
+        output = await callMcpTool('calendar_manage', {
+          operation: 'update',
+          id,
+          ...(flags.kind ? { kind: String(flags.kind) } : {}),
+          ...(flags.title !== undefined ? { title: String(flags.title) } : {}),
+          ...(flags.description !== undefined ? { description: String(flags.description) } : {}),
+          ...(flags.location !== undefined ? { location: String(flags.location) } : {}),
+          ...(flags.start !== undefined ? { startAt: parseNullableIso(flags.start) } : {}),
+          ...(flags.end !== undefined ? { endAt: parseNullableIso(flags.end) } : {}),
+          ...(flags.due !== undefined ? { dueAt: parseNullableIso(flags.due) } : {}),
+          ...(flags['all-day'] ? { allDay: true } : {}),
+          ...(flags.status ? { status: String(flags.status) } : {}),
+          ...(flags.priority ? { priority: String(flags.priority) } : {}),
+          ...threadPatch,
+          ...(remind !== undefined ? { remindBeforeMinutes: remind } : {})
+        })
+      } else if (sub === 'delete') {
+        const id = Number(positional[2])
+        if (!Number.isInteger(id) || id <= 0) throw new Error('用法: calendar delete <id>')
+        output = await callMcpTool('calendar_manage', { operation: 'delete', id })
+      } else {
+        throw new Error(`未知 calendar 子命令: ${sub}（支持 list | create | update | delete）`)
+      }
+      break
+    }
 
     case 'call': {
       const toolName = positional[1]
