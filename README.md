@@ -1,0 +1,44 @@
+# MailCraft Agent Skills
+
+Official open-source AI Agent Skill package for [MailCraft](https://mailcraft.jjaitech.com) — unify personal mailboxes (QQ, 163, Gmail, iCloud, corporate IMAP/POP3) for Claude Code, OpenAI Codex, Cursor, Windsurf, WorkBuddy, Antigravity, and other MCP-compatible agents.
+
+## Install (Recommended)
+
+```bash
+npx skills add Symplify62/mailcraft-skills -g -y
+```
+
+Or install directly from any MailCraft server (no GitHub access required):
+
+```bash
+curl -fsSL https://mailcraft.jjaitech.com/api/agent/skill/install.mjs | node - --url https://mailcraft.jjaitech.com
+```
+
+## Quick Connect (Zero-Secret Browser OAuth Login)
+
+After installing the skill, ask your AI agent (or run in terminal):
+
+```bash
+node ~/.agents/skills/mailcraft/scripts/setup.mjs login --url https://mailcraft.jjaitech.com
+```
+
+What this does:
+1. Opens your MailCraft authorization page in the browser (OAuth 2.1 + PKCE S256).
+2. Saves credentials in `~/.config/mailcraft/credentials.json` (`0600`) — **never writes tokens into `mcp.json` or chat logs**.
+3. Auto-configures detected local clients (Claude Code, Codex, Cursor, WorkBuddy, Antigravity, Windsurf, Claude Desktop) with the bundled auto-refreshing stdio MCP bridge.
+
+## Keep Updated
+
+```bash
+npx skills update
+# or direct fast update from your MailCraft server (preserves credentials):
+node ~/.agents/skills/mailcraft/scripts/update.mjs
+```
+
+## Current Version
+
+- **Version**: `v1.0.0`
+- **Skill Directory**: [`skills/mailcraft/`](skills/mailcraft/)
+
+### Changelog
+- v1.0.0: Initial multi-file MailCraft Skill package with OAuth 2.1 browser login, auto-refreshing stdio MCP bridge, CLI fallback, doctor, self-updater, and workflow references.

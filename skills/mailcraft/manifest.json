@@ -1,0 +1,12 @@
+{
+  "name": "mailcraft",
+  "version": "1.0.0",
+  "minServerVersion": "0.2.0",
+  "description": "Connect local AI Agents to MailCraft: browser OAuth login, auto-refreshing MCP bridge, CLI fallback, email workflows, SQL analytics, attachment download, and self-updating skill bundle.",
+  "githubRepo": "Symplify62/mailcraft-skills",
+  "defaultServerUrl": "https://mailcraft.jjaitech.com",
+  "changelog": [
+    "v1.0.0: Initial multi-file MailCraft Skill package with OAuth 2.1 browser login, auto-refreshing stdio MCP bridge, CLI fallback, doctor, self-updater, and workflow references."
+  ],
+  "updatedAt": "2026-12-25T15:30:00+08:00"
+}
