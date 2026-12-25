@@ -131,7 +131,7 @@ function renderCallbackHtml({ ok, title, detail }) {
 export async function browserOAuthLogin({
   baseUrl,
   clientName,
-  scopes = 'mail:read mail:search_remote mail:sql_read mail:attachment_download mail:draft mail:organize mail:send',
+  scopes = 'mail:read mail:search_remote mail:sql_read mail:attachment_download mail:draft mail:organize mail:send mail:workspace',
   openBrowser = true,
   timeoutSec = 240,
   onAuthUrl
