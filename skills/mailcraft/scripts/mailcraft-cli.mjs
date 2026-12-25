@@ -23,11 +23,11 @@ function parseCli(argv) {
     const key = tok.slice(2)
     if (boolFlags.has(key)) {
       flags[key] = true
-    } else if (i + 1 < argv.length) {
+    } else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) {
       flags[key] = argv[i + 1]
       i += 1
     } else {
-      flags[key] = true
+      throw new Error(`参数 --${key} 缺少值`)
     }
   }
   return { positional, flags }

@@ -29,4 +29,4 @@ MailCraft exposes **14 scoped MCP tools** and **2 MCP resources** via `POST /api
 ## MCP Resources
 
 - `mailcraft://accounts` — Overview of authorized mailboxes and sync health.
-- `mailcraft://memories` — User's personal writing preferences and distilled email memories (read before drafting replies to match tone and signature conventions).
+- `mailcraft://profile/rules` — User's personal writing preferences (`AGENTS.md`) and distilled email memories (read before drafting replies to match tone and signature conventions).

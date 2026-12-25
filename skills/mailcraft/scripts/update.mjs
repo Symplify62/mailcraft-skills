@@ -82,18 +82,33 @@ async function main() {
   }
 
   const stageDir = mkdtempSync(join(tmpdir(), 'mailcraft-skill-update-'))
+  const backupDir = mkdtempSync(join(tmpdir(), 'mailcraft-skill-backup-'))
   try {
     const extracted = extractTarGzBuffer(gzipBuf, stageDir)
     if (!existsSync(join(stageDir, 'SKILL.md')) || !existsSync(join(stageDir, 'manifest.json'))) {
       throw new Error('下载的 Skill 包结构不完整（缺少 SKILL.md 或 manifest.json）')
     }
 
-    // Remove old managed subdirectories/files cleanly before copying updated bundle
+    // Back up current managed entries before swapping so any copy failure rolls back cleanly
     for (const entry of readdirSync(SKILL_ROOT)) {
       if (entry === '.git') continue
-      rmSync(join(SKILL_ROOT, entry), { recursive: true, force: true })
+      cpSync(join(SKILL_ROOT, entry), join(backupDir, entry), { recursive: true, force: true })
     }
-    cpSync(stageDir, SKILL_ROOT, { recursive: true, force: true })
+
+    try {
+      for (const entry of readdirSync(SKILL_ROOT)) {
+        if (entry === '.git') continue
+        rmSync(join(SKILL_ROOT, entry), { recursive: true, force: true })
+      }
+      cpSync(stageDir, SKILL_ROOT, { recursive: true, force: true })
+    } catch (swapErr) {
+      for (const entry of readdirSync(SKILL_ROOT)) {
+        if (entry === '.git') continue
+        rmSync(join(SKILL_ROOT, entry), { recursive: true, force: true })
+      }
+      cpSync(backupDir, SKILL_ROOT, { recursive: true, force: true })
+      throw swapErr
+    }
 
     // Ensure top-level scripts remain executable
     const scriptsDir = join(SKILL_ROOT, 'scripts')
@@ -128,6 +143,7 @@ async function main() {
     )
   } finally {
     rmSync(stageDir, { recursive: true, force: true })
+    rmSync(backupDir, { recursive: true, force: true })
   }
 }
 

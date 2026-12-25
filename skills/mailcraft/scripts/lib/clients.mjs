@@ -113,6 +113,9 @@ function escapeTomlString(str) {
   return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
+const CODEX_MAILCRAFT_SECTION_RE =
+  /^\s*\[\s*mcp_servers\s*\.\s*(?:mailcraft|"mailcraft"|'mailcraft')(?:\s*\..+)?\s*\](?:\s*#.*)?$/
+
 function upsertCodexTomlMcp(configPath) {
   const existing = existsSync(configPath) ? readFileSync(configPath, 'utf8') : ''
   const blockLines = [
@@ -122,19 +125,29 @@ function upsertCodexTomlMcp(configPath) {
   ]
 
   const lines = existing ? existing.replace(/\r\n/g, '\n').split('\n') : []
-  const startIdx = lines.findIndex((line) => /^\s*\[mcp_servers\.mailcraft\]\s*$/.test(line))
+  const kept = []
+  let insertAt = -1
+  let skipping = false
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]
+    if (/^\s*\[/.test(line)) {
+      if (CODEX_MAILCRAFT_SECTION_RE.test(line)) {
+        if (insertAt === -1) insertAt = kept.length
+        skipping = true
+        continue
+      }
+      skipping = false
+    }
+    if (!skipping) {
+      kept.push(line)
+    }
+  }
 
   let nextText
-  if (startIdx >= 0) {
-    let endIdx = lines.length
-    for (let i = startIdx + 1; i < lines.length; i += 1) {
-      if (/^\s*\[/.test(lines[i])) {
-        endIdx = i
-        break
-      }
-    }
-    const before = lines.slice(0, startIdx)
-    const after = lines.slice(endIdx)
+  if (insertAt >= 0) {
+    const before = kept.slice(0, insertAt)
+    const after = kept.slice(insertAt)
     const merged = [...before, ...blockLines, ...(after.length > 0 ? ['', ...after] : [])]
     nextText = `${merged.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`
   } else {
@@ -150,7 +163,7 @@ function isClientConfigured(client) {
   try {
     const raw = readFileSync(client.configPath, 'utf8')
     if (client.format === 'codex-toml') {
-      return /^\[mcp_servers\.mailcraft\]/m.test(raw)
+      return raw.split(/\r?\n/).some((line) => CODEX_MAILCRAFT_SECTION_RE.test(line))
     }
     const parsed = JSON.parse(raw)
     return Boolean(parsed?.mcpServers?.mailcraft)

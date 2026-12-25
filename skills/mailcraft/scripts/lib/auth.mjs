@@ -84,8 +84,9 @@ export function openBrowserUrl(url) {
       cmd = 'open'
       args = [url]
     } else if (process.platform === 'win32') {
-      cmd = 'cmd'
-      args = ['/c', 'start', '', url]
+      // Avoid cmd /c start which splits OAuth query strings on '&'
+      cmd = 'rundll32.exe'
+      args = ['url.dll,FileProtocolHandler', url]
     } else {
       cmd = 'xdg-open'
       args = [url]
@@ -368,7 +369,7 @@ async function refreshOAuthTokenLocked(expectedOldAccessToken) {
   })
 }
 
-export async function getValidCredentials({ forceRefresh = false } = {}) {
+export async function getValidCredentials({ forceRefresh = false, failedAccessToken = null } = {}) {
   const creds = readCredentials()
   if (!creds) {
     throw new Error(
@@ -380,11 +381,21 @@ export async function getValidCredentials({ forceRefresh = false } = {}) {
     return { creds, bearerToken: creds.token }
   }
   const expMs = creds.expiresAt ? Date.parse(creds.expiresAt) : 0
+  if (
+    forceRefresh &&
+    failedAccessToken &&
+    creds.accessToken &&
+    creds.accessToken !== failedAccessToken &&
+    expMs > Date.now() + REFRESH_BUFFER_MS
+  ) {
+    // Another process already rotated credentials on disk while our previous request was in flight
+    return { creds, bearerToken: creds.accessToken }
+  }
   if (!forceRefresh && creds.accessToken && expMs > Date.now() + REFRESH_BUFFER_MS) {
     return { creds, bearerToken: creds.accessToken }
   }
   if (!inFlightRefresh) {
-    inFlightRefresh = refreshOAuthTokenLocked(creds.accessToken).finally(() => {
+    inFlightRefresh = refreshOAuthTokenLocked(failedAccessToken || creds.accessToken).finally(() => {
       inFlightRefresh = null
     })
   }
@@ -416,8 +427,8 @@ export async function mailcraftFetch(pathOrUrl, init = {}) {
   const manifest = readManifest()
   const skillVersion = manifest.version || '1.0.0'
 
-  const runOnce = async (forceRefresh) => {
-    const { creds, bearerToken } = await getValidCredentials({ forceRefresh })
+  const runOnce = async (forceRefresh, failedAccessToken = null) => {
+    const { creds, bearerToken } = await getValidCredentials({ forceRefresh, failedAccessToken })
     const fullUrl = /^https?:\/\//i.test(pathOrUrl)
       ? pathOrUrl
       : `${creds.url}${pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`}`
@@ -425,12 +436,12 @@ export async function mailcraftFetch(pathOrUrl, init = {}) {
     headers.set('Authorization', `Bearer ${bearerToken}`)
     headers.set('X-MailCraft-Skill-Version', skillVersion)
     const response = await fetch(fullUrl, { ...init, headers })
-    return { response, creds }
+    return { response, creds, bearerToken }
   }
 
-  let { response, creds } = await runOnce(false)
+  let { response, creds, bearerToken } = await runOnce(false)
   if (response.status === 401 && creds.authType === 'oauth') {
-    ;({ response, creds } = await runOnce(true))
+    ;({ response, creds } = await runOnce(true, bearerToken))
   }
   recordServerVersionHeader(response, creds.url)
   return { response, creds }

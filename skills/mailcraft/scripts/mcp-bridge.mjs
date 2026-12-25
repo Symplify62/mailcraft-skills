@@ -69,6 +69,19 @@ async function forwardPayload(msg) {
   const method = !isBatch && msg && typeof msg === 'object' ? msg.method : undefined
   const id = !isBatch && msg && typeof msg === 'object' ? msg.id : undefined
 
+  const emitErrorForPayload = (code, message) => {
+    if (isBatch) {
+      const batchErrors = msg
+        .filter((item) => item && typeof item === 'object' && item.id !== undefined)
+        .map((item) => makeRpcError(item.id, code, message))
+      if (batchErrors.length > 0) {
+        writeStdoutJson(batchErrors)
+      }
+    } else if (id !== undefined) {
+      writeStdoutJson(makeRpcError(id, code, message))
+    }
+  }
+
   if (method === 'initialize' && typeof msg.params?.protocolVersion === 'string') {
     negotiatedProtocolVersion = msg.params.protocolVersion
   }
@@ -99,20 +112,16 @@ async function forwardPayload(msg) {
     try {
       body = JSON.parse(text)
     } catch {
-      if (id !== undefined) {
-        writeStdoutJson(makeRpcError(id, -32603, `MailCraft returned non-JSON (HTTP ${response.status})`))
-      }
+      emitErrorForPayload(-32603, `MailCraft returned non-JSON (HTTP ${response.status})`)
       return
     }
 
     if (!response.ok) {
-      if (id !== undefined) {
-        const errMsg =
-          body?.error?.message ||
-          body?.error ||
-          `MailCraft HTTP ${response.status}${response.status === 401 ? ' (run setup.mjs login to re-authenticate)' : ''}`
-        writeStdoutJson(makeRpcError(id, -32001, String(errMsg)))
-      }
+      const errMsg =
+        body?.error?.message ||
+        body?.error ||
+        `MailCraft HTTP ${response.status}${response.status === 401 ? ' (run setup.mjs login to re-authenticate)' : ''}`
+      emitErrorForPayload(-32001, String(errMsg))
       return
     }
 
@@ -123,9 +132,7 @@ async function forwardPayload(msg) {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error(`[mailcraft mcp-bridge] ${message}`)
-    if (!isBatch && id !== undefined) {
-      writeStdoutJson(makeRpcError(id, -32000, message))
-    }
+    emitErrorForPayload(-32000, message)
   }
 }
 

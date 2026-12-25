@@ -13,7 +13,7 @@
 1. Call `mail_read_thread({ threadId })` to inspect the full conversation and check who is on `To` / `Cc`.
 2. If any relevant older message shows truncated or stub body state, call `mail_fetch_remote_body({ messageId })`.
 3. If the thread references an attached quote, invoice, or document, call `mail_read_attachment({ messageId, attachmentId })` before drafting.
-4. Optionally inspect `mailcraft://memories` for the user's preferred tone/sign-off.
+4. Optionally inspect `mailcraft://profile/rules` for the user's preferred tone/sign-off.
 5. Call `mail_draft_upsert` with `threadId`, `replyToMessageId`, matching language/tone, and accurate `to`/`cc`.
    - The draft appears immediately in the user's MailCraft reply box without refreshing the page.
 6. Only call `mail_send` when the user explicitly requests sending.

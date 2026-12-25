@@ -4,7 +4,7 @@
 - Single statement only, strictly starting with `SELECT` or `WITH`.
 - Maximum **100 rows** returned (`truncated: true` if more exist); text values > 600 chars are truncated.
 - Always add `LIMIT` and sort explicitly.
-- Credential/settings tables (`llm_providers`, `app_settings`) and secret columns (`secret_enc`, `api_key_enc`, `password_hash`, `encrypted_dek`, `token_hash`) are blocked.
+- Credential/settings tables (`llm_providers`, `app_settings`, `agent_webhooks`, `agent_webhook_deliveries`) and secret columns (`secret_enc`, `api_key_enc`, `secret`, `password_hash`, `encrypted_dek`, `token_hash`) are blocked.
 - Disabled automatically on tokens restricted to a subset of mailboxes (use `mail_search` instead).
 
 ## Key Tables
@@ -13,8 +13,8 @@
 - **`threads`**: `id`, `account_id`, `subject`, `normalized_subject`, `snippet`, `participants_json`, `message_count`, `unread_count`, `has_attachments`, `is_starred`, `is_archived`, `is_trashed`, `is_spam`, `is_sent`, `last_message_at`
 - **`messages`**: `id`, `account_id`, `thread_id`, `folder_id`, `direction` (`'inbound'`|`'outbound'`), `from_name`, `from_email`, `to_text`, `cc_text`, `subject`, `snippet`, `body_text`, `attachment_names`, `is_read`, `is_starred`, `has_attachments`, `sent_at`, `received_at`
 - **`attachments`**: `id`, `message_id`, `filename`, `content_type`, `byte_size`, `is_inline`
-- **`contacts`**: `id`, `email`, `display_name`, `company_domain`, `message_count`, `last_contacted_at`
-- **`virtual_folders`** & **`thread_virtual_folders`**: `id`, `name`, `parent_id`, `thread_id`, `virtual_folder_id`
+- **`contacts`**: `id`, `email`, `display_name`, `company_domain`, `message_count`, `last_seen_at`
+- **`virtual_folders`** & **`virtual_folder_memberships`**: `id`, `name`, `parent_id`, `thread_id`, `virtual_folder_id`
 
 ## Ready-to-Use Queries
 
@@ -25,7 +25,7 @@ FROM threads t
 JOIN accounts a ON a.id = t.account_id
 WHERE t.is_trashed = 0 AND t.is_spam = 0 AND t.is_archived = 0
   AND t.unread_count > 0
-  AND t.last_message_at >= datetime('now', '-1 day')
+  AND t.last_message_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')
 ORDER BY t.last_message_at DESC
 LIMIT 30
 ```
@@ -43,7 +43,7 @@ JOIN latest l ON l.thread_id = t.id
 JOIN messages m ON m.thread_id = l.thread_id AND m.sent_at = l.max_sent_at
 WHERE t.is_trashed = 0 AND t.is_spam = 0 AND t.is_archived = 0
   AND m.direction = 'inbound'
-  AND m.sent_at >= datetime('now', '-7 days')
+  AND m.sent_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')
 ORDER BY m.sent_at DESC
 LIMIT 30
 ```
@@ -64,7 +64,7 @@ LIMIT 25
 ```sql
 SELECT from_email, MAX(from_name) AS sender_name, COUNT(*) AS msg_count, MAX(sent_at) AS last_at
 FROM messages
-WHERE direction = 'inbound' AND sent_at >= datetime('now', '-30 days')
+WHERE direction = 'inbound' AND sent_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days')
 GROUP BY lower(from_email)
 ORDER BY msg_count DESC
 LIMIT 15
