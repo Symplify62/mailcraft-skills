@@ -99,14 +99,25 @@ export function openBrowserUrl(url) {
   }
 }
 
+function escapeHtml(raw) {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function renderCallbackHtml({ ok, title, detail }) {
   const accent = ok ? '#059669' : '#dc2626'
+  const safeTitle = escapeHtml(title)
+  const safeDetail = escapeHtml(detail)
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${title} - MailCraft</title>
+  <title>${safeTitle} - MailCraft</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8fafc; color: #0f172a; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; }
     .card { max-width: 440px; width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06); }
@@ -117,8 +128,8 @@ function renderCallbackHtml({ ok, title, detail }) {
 </head>
 <body>
   <div class="card">
-    <h1><span class="dot"></span>${title}</h1>
-    <p>${detail}</p>
+    <h1><span class="dot"></span>${safeTitle}</h1>
+    <p>${safeDetail}</p>
   </div>
 </body>
 </html>`

@@ -1,14 +1,82 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { mailcraftFetch } from './lib/auth.mjs'
 import { readCredentials, readManifest } from './lib/config.mjs'
 
-function parseCli(argv) {
+const BOOL_FLAGS = new Set(['unread', 'remote', 'help', 'raw', 'all-day', 'no-all-day'])
+const VALUE_FLAGS = new Set([
+  'view',
+  'account',
+  'folder',
+  'limit',
+  'offset',
+  'max-chars',
+  'out',
+  'to',
+  'cc',
+  'bcc',
+  'subject',
+  'body',
+  'html',
+  'thread',
+  'reply-to',
+  'signature',
+  'attach',
+  'source-attach',
+  'draft-key',
+  'status',
+  'proposals',
+  'runs',
+  'kind',
+  'from',
+  'title',
+  'description',
+  'location',
+  'start',
+  'end',
+  'due',
+  'priority',
+  'remind'
+])
+const KNOWN_FLAGS = new Set([...BOOL_FLAGS, ...VALUE_FLAGS])
+
+function isKnownFlagToken(tok) {
+  if (!tok.startsWith('--') || tok.length <= 2) return false
+  const eq = tok.indexOf('=')
+  const name = eq > 2 ? tok.slice(2, eq) : tok.slice(2)
+  return KNOWN_FLAGS.has(name)
+}
+
+export function parseOptionalBoolFlag(val) {
+  if (val === undefined) return undefined
+  if (typeof val === 'boolean') return val
+  const norm = String(val).trim().toLowerCase()
+  if (norm === 'true' || norm === '1' || norm === 'yes') return true
+  if (norm === 'false' || norm === '0' || norm === 'no') return false
+  throw new Error(`无效的布尔参数值: ${val}（请使用 true/false）`)
+}
+
+export function sanitizeAttachmentFilename(rawName, attachmentId) {
+  const leaf = String(rawName || '')
+    .split(/[/\\]/)
+    .pop() || ''
+  const cleaned = leaf
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/[:*?"<>|]/g, '_')
+    .replace(/^\.+/, '')
+    .trim()
+  if (!cleaned || cleaned === '.' || cleaned === '..') {
+    return `attachment-${attachmentId}.bin`
+  }
+  return cleaned
+}
+
+export function parseCli(argv) {
   const positional = []
   const flags = {}
-  const boolFlags = new Set(['unread', 'remote', 'help', 'raw', 'all-day'])
   const multiFlags = new Set(['attach', 'source-attach'])
   const pushFlag = (key, val) => {
     if (multiFlags.has(key)) {
@@ -30,9 +98,11 @@ function parseCli(argv) {
       continue
     }
     const key = tok.slice(2)
-    if (boolFlags.has(key)) {
+    if (key === 'no-all-day') {
+      flags['all-day'] = false
+    } else if (BOOL_FLAGS.has(key)) {
       flags[key] = true
-    } else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) {
+    } else if (i + 1 < argv.length && !isKnownFlagToken(argv[i + 1])) {
       pushFlag(key, argv[i + 1])
       i += 1
     } else {
@@ -168,8 +238,8 @@ function printHelp() {
   memories [query] [--proposals pending|approved|dismissed|all]
   automations [--runs active|unread|archived] [--limit 20]
   calendar list [--kind all|event|todo] [--status pending|completed|cancelled|all] [--from ISO] [--to ISO] [--thread ID] [--limit 50]
-  calendar create --title "..." [--kind event|todo] [--start ISO] [--end ISO] [--due ISO] [--all-day] [--priority low|normal|high|urgent] [--location "..."] [--description "..."] [--thread ID] [--remind MINUTES|none]
-  calendar update <id> [--kind event|todo] [--title "..."] [--status pending|completed|cancelled] [--start ISO|none] [--end ISO|none] [--due ISO|none] [--all-day] [--priority ...] [--location "..."] [--description "..."] [--thread ID|none] [--remind MINUTES|none]
+  calendar create --title "..." [--kind event|todo] [--start ISO] [--end ISO] [--due ISO] [--all-day|--no-all-day] [--priority low|normal|high|urgent] [--location "..."] [--description "..."] [--thread ID] [--remind MINUTES|none]
+  calendar update <id> [--kind event|todo] [--title "..."] [--status pending|completed|cancelled] [--start ISO|none] [--end ISO|none] [--due ISO|none] [--all-day|--no-all-day] [--priority ...] [--location "..."] [--description "..."] [--thread ID|none] [--remind MINUTES|none]
   calendar delete <id>
   whoami
   call <toolName> '<jsonArgs>'
@@ -268,7 +338,7 @@ async function main() {
       const dlRes = await fetch(downloadUrl)
       if (!dlRes.ok) throw new Error(`下载附件失败 (HTTP ${dlRes.status})`)
       const buf = Buffer.from(await dlRes.arrayBuffer())
-      const safeName = String(signed.filename || `attachment-${attachmentId}.bin`).replace(/[/\\:*?"<>|]/g, '_')
+      const safeName = sanitizeAttachmentFilename(signed.filename, attachmentId)
       const outPath = resolve(String(flags.out || safeName))
       mkdirSync(dirname(outPath), { recursive: true })
       writeFileSync(outPath, buf)
@@ -464,6 +534,7 @@ async function main() {
         const title = String(flags.title ?? '').trim()
         if (!title) throw new Error('用法: calendar create --title "标题" [--kind event|todo] [--start ISO] [--due ISO] [--remind 15]')
         const remind = parseNullableRemind(flags.remind)
+        const allDay = parseOptionalBoolFlag(flags['all-day'])
         output = await callMcpTool('calendar_manage', {
           operation: 'create',
           title,
@@ -473,7 +544,7 @@ async function main() {
           ...(flags.start !== undefined ? { startAt: parseNullableIso(flags.start) } : {}),
           ...(flags.end !== undefined ? { endAt: parseNullableIso(flags.end) } : {}),
           ...(flags.due !== undefined ? { dueAt: parseNullableIso(flags.due) } : {}),
-          ...(flags['all-day'] ? { allDay: true } : {}),
+          ...(allDay !== undefined ? { allDay } : {}),
           ...(flags.status ? { status: String(flags.status) } : {}),
           ...(flags.priority ? { priority: String(flags.priority) } : {}),
           ...(flags.thread ? { threadId: Number(flags.thread) } : {}),
@@ -483,6 +554,7 @@ async function main() {
         const id = Number(positional[2])
         if (!Number.isInteger(id) || id <= 0) throw new Error('用法: calendar update <id> [--title "..."] [--status completed] ...')
         const remind = parseNullableRemind(flags.remind)
+        const allDay = parseOptionalBoolFlag(flags['all-day'])
         let threadPatch = {}
         if (flags.thread !== undefined) {
           const tStr = String(flags.thread).trim().toLowerCase()
@@ -498,7 +570,7 @@ async function main() {
           ...(flags.start !== undefined ? { startAt: parseNullableIso(flags.start) } : {}),
           ...(flags.end !== undefined ? { endAt: parseNullableIso(flags.end) } : {}),
           ...(flags.due !== undefined ? { dueAt: parseNullableIso(flags.due) } : {}),
-          ...(flags['all-day'] ? { allDay: true } : {}),
+          ...(allDay !== undefined ? { allDay } : {}),
           ...(flags.status ? { status: String(flags.status) } : {}),
           ...(flags.priority ? { priority: String(flags.priority) } : {}),
           ...threadPatch,
@@ -530,7 +602,18 @@ async function main() {
   console.log(typeof output === 'string' ? output : JSON.stringify(output, null, 2))
 }
 
-main().catch((err) => {
-  console.error(`[mailcraft cli] ${err instanceof Error ? err.message : String(err)}`)
-  process.exit(1)
-})
+function isDirectCliRun() {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1])
+  }
+}
+
+if (isDirectCliRun()) {
+  main().catch((err) => {
+    console.error(`[mailcraft cli] ${err instanceof Error ? err.message : String(err)}`)
+    process.exit(1)
+  })
+}

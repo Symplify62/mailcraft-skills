@@ -116,6 +116,9 @@ function escapeTomlString(str) {
 const CODEX_MAILCRAFT_SECTION_RE =
   /^\s*\[\s*mcp_servers\s*\.\s*(?:mailcraft|"mailcraft"|'mailcraft')(?:\s*\..+)?\s*\](?:\s*#.*)?$/
 
+const TOML_TABLE_HEADER_RE =
+  /^\s*\[\[?\s*(?:[A-Za-z0-9_-]+|"[^"\n]+"|'[^'\n]+')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"\n]+"|'[^'\n]+'))*\s*\]\]?\s*(?:#.*)?$/
+
 function upsertCodexTomlMcp(configPath) {
   const existing = existsSync(configPath) ? readFileSync(configPath, 'utf8') : ''
   const blockLines = [
@@ -131,7 +134,7 @@ function upsertCodexTomlMcp(configPath) {
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]
-    if (/^\s*\[/.test(line)) {
+    if (TOML_TABLE_HEADER_RE.test(line)) {
       if (CODEX_MAILCRAFT_SECTION_RE.test(line)) {
         if (insertAt === -1) insertAt = kept.length
         skipping = true

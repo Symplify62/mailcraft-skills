@@ -76,8 +76,11 @@ async function main() {
     throw new Error(`下载 Skill 更新包失败 (HTTP ${dlRes.status}): ${bundleUrl}`)
   }
   const gzipBuf = Buffer.from(await dlRes.arrayBuffer())
+  if (!info.sha256 || !/^[a-f0-9]{64}$/i.test(String(info.sha256))) {
+    throw new Error('远端清单缺少有效的 SHA-256 校验值，已拒绝安装')
+  }
   const actualSha = createHash('sha256').update(gzipBuf).digest('hex')
-  if (info.sha256 && actualSha !== info.sha256) {
+  if (actualSha !== String(info.sha256).toLowerCase()) {
     throw new Error(`SHA-256 校验失败：期望 ${info.sha256}，实际 ${actualSha}`)
   }
 

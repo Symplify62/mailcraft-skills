@@ -37,10 +37,11 @@ node ~/.agents/skills/mailcraft/scripts/update.mjs
 
 ## Current Version
 
-- **Version**: `v1.2.0`
+- **Version**: `v1.2.1`
 - **Skill Directory**: [`skills/mailcraft/`](skills/mailcraft/)
 
 ### Changelog
+- v1.2.1: Security and CLI hardening — HTML-escape OAuth callback pages, enforce fail-closed SHA-256 verification and temp-dir cleanup during install/update, fix TOML multiline array cleanup in Codex config, sanitize downloaded attachment filenames against dotfiles/path traversal, accept leading `--` values in CLI arguments, and support `--all-day=false` / `--no-all-day` in calendar commands.
 - v1.2.0: Add MailCraft Calendar & To-Do integration (29 MCP tools total): calendar_list & calendar_manage MCP tools (full-account tokens), CLI `calendar list|create|update|delete` subcommands, `calendar_items` read-only SQL schema & morning-briefing workflow, pending_approval outbox cancellation support, and security/reliability fixes across server & CLI.
 - v1.1.0: Full MailCraft workspace control for AI Agents (26 MCP tools, 8 scopes including mail:workspace): attachment upload (POST /api/v1/attachments + CLI --attach) & zero-copy forwarding (sourceAttachments), signature injection (--signature) & signature CRUD, drafts list/delete, outbox list/cancel (approve/send-now stay human-only), bulk organize & trash/spam, virtual folders & rules management, AGENTS.md/memories/proposals management, AI automations CRUD & run-now, and manual mailbox sync.
 - v1.0.2: Enforce multi-account sender confirmation (ACCOUNT_SELECTION_REQUIRED) for new drafts/sends when >1 mailbox is authorized, return explicit fromEmail on draft/send responses, and document --account flag in CLI & skill rules.
